@@ -1,5 +1,6 @@
 using CancellationTokenDemo.Api;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CancellationTokenDemo.Tests;
@@ -14,7 +15,7 @@ public class RelatorioServiceTests
     {
         var options = new DbContextOptionsBuilder<AppDb>().UseNpgsql(ConnectionString).Options;
         await using var db = new AppDb(options);
-        var svc = new RelatorioService(db);
+        var svc = new RelatorioService(db, NullLogger<RelatorioService>.Instance);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -31,7 +32,7 @@ public class RelatorioServiceTests
     {
         var options = new DbContextOptionsBuilder<AppDb>().UseNpgsql(ConnectionString).Options;
         await using var db = new AppDb(options);
-        var svc = new RelatorioService(db);
+        var svc = new RelatorioService(db, NullLogger<RelatorioService>.Instance);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
         var sw = System.Diagnostics.Stopwatch.StartNew();

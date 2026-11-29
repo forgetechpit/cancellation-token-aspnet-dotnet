@@ -1,16 +1,37 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CancellationTokenDemo.Api;
 
-// Simula uma consulta pesada no banco (CTE recursiva no SQLite).
+// Simula uma consulta pesada no banco (CTE recursiva no PostgreSQL).
 // Mesma consulta nos dois métodos: a única diferença é propagar ou não o CancellationToken.
-public class RelatorioService(AppDb db)
+// Loga o tempo real da consulta no servidor, para medir sem depender do cliente.
+public class RelatorioService(AppDb db, ILogger<RelatorioService> log)
 {
-    public Task<long> ContarSemTokenAsync(long n) =>
-        db.Database.SqlQueryRaw<long>(Sql(n)).SingleAsync();
+    public async Task<long> ContarSemTokenAsync(long n)
+    {
+        var sw = Stopwatch.StartNew();
+        var r = await db.Database.SqlQueryRaw<long>(Sql(n)).SingleAsync();
+        log.LogInformation("MEDICAO sem-token concluiu em {Seg:F2}s (sem cancelamento)", sw.Elapsed.TotalSeconds);
+        return r;
+    }
 
-    public Task<long> ContarComTokenAsync(long n, CancellationToken ct) =>
-        db.Database.SqlQueryRaw<long>(Sql(n)).SingleAsync(ct);
+    public async Task<long> ContarComTokenAsync(long n, CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            var r = await db.Database.SqlQueryRaw<long>(Sql(n)).SingleAsync(ct);
+            log.LogInformation("MEDICAO com-token concluiu em {Seg:F2}s", sw.Elapsed.TotalSeconds);
+            return r;
+        }
+        catch (OperationCanceledException)
+        {
+            log.LogInformation("MEDICAO com-token cancelado em {Seg:F2}s", sw.Elapsed.TotalSeconds);
+            throw;
+        }
+    }
 
     // Loop em C#: o token é checado a cada iteração, então cancela de fato.
     public Task<long> ContarEmMemoriaAsync(long n, CancellationToken ct) => Task.Run(() =>

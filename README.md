@@ -7,12 +7,13 @@ Repo de exemplo do tema "CancellationToken no ASP.NET Core" (.NET 10, EF Core 10
   - `/relatorio/sem-token`: consulta sem propagar o token
   - `/relatorio/com-token`: consulta com o `CancellationToken` do request
   - `/produtos`: `ToListAsync(ct)`
+  - Log `MEDICAO` com o tempo real da consulta no servidor (base das medições abaixo)
 - `CancellationTokenDemo.Tests`: dois testes de cancelamento (loop em C# e consulta no banco).
 - `docker-compose.yml`: PostgreSQL 17 local (usuário/senha `postgres`, banco `cts`, porta 5432). Só para desenvolvimento.
 
 ## Achado: SQLite não interrompe a consulta
 Teste inicial com CTE recursiva no SQLite: cancelar em 300 ms não parou a consulta; levou ~70 s.
-Trocado por PostgreSQL: o cancelamento da consulta funciona (teste passa em menos de 3 s).
+Trocado por PostgreSQL: o cancelamento da consulta funciona.
 
 ## Rodar
 ```
@@ -21,10 +22,14 @@ dotnet test
 dotnet run --project CancellationTokenDemo.Api
 ```
 
-## Medições (PostgreSQL 17 local, n = 50 000 000, cliente cancela em t = 1 s)
-| Rota | Baseline (completa) | Após cancelamento do cliente, a query no banco para |
-|---|---|---|
-| `/relatorio/sem-token` | 16,1 s | ~13 s depois (roda até o fim) |
-| `/relatorio/com-token` | 16,1 s | ~1 s depois (para) |
+## Medições (PostgreSQL 17 local, n = 50 000 000, cliente desiste em 1 s)
+Medidas no servidor, pelo log `MEDICAO` do próprio endpoint (3 rodadas):
 
-Método: `pg_stat_activity` (query ativa com `WITH RECURSIVE`) observada a cada ~0,7 s; cancelamento do cliente em t = 5 s após o início.
+| Rota | Consulta (tempo no servidor) | Depois da desistência do cliente |
+|---|---|---|
+| `/relatorio/sem-token` | 14,05 s; 14,07 s; 16,16 s | roda até o fim: ~13 a 15 s depois |
+| `/relatorio/com-token` | cancelada em 1,06 s; 1,07 s; 1,09 s | para ~0,1 s depois |
+
+Uma execução por rota em cada rodada, máquina local; os números são indicativos.
+
+Obs.: medições anteriores pelo `pg_stat_activity` no lado do cliente deram ~0,3 s para `sem-token`, o que era artefato do método. Não usar.
