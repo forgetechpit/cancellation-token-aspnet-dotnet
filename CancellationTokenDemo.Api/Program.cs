@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDb>(o =>
-    o.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=demo.db"));
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")
+        ?? "Host=localhost;Port=5432;Database=cts;Username=postgres;Password=postgres"));
 builder.Services.AddScoped<RelatorioService>();
 
 var app = builder.Build();

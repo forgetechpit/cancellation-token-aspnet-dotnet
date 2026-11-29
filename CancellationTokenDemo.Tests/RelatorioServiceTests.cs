@@ -6,26 +6,40 @@ namespace CancellationTokenDemo.Tests;
 
 public class RelatorioServiceTests
 {
-    [Fact]
-    public async Task Com_token_cancelado_interrompe_a_consulta_rapidamente()
-    {
-        var dbFile = Path.Combine(Path.GetTempPath(), $"cts-demo-{Guid.NewGuid():N}.db");
-        var options = new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbFile}").Options;
+    private const string ConnectionString =
+        "Host=localhost;Port=5432;Database=cts;Username=postgres;Password=postgres";
 
+    [Fact]
+    public async Task Em_memoria_com_token_cancelado_interrompe_rapidamente()
+    {
+        var options = new DbContextOptionsBuilder<AppDb>().UseNpgsql(ConnectionString).Options;
         await using var db = new AppDb(options);
-        await db.Database.EnsureCreatedAsync();
         var svc = new RelatorioService(db);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
-        // Trabalho grande: sem cancelamento levaria muito mais que 2s.
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => svc.ContarEmMemoriaAsync(10_000_000_000, cts.Token));
 
         sw.Stop();
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"Demorou {sw.Elapsed.TotalSeconds:F2}s");
+    }
 
-        await db.Database.EnsureDeletedAsync();
+    [Fact]
+    public async Task Consulta_no_banco_com_token_cancelado_interrompe_rapidamente()
+    {
+        var options = new DbContextOptionsBuilder<AppDb>().UseNpgsql(ConnectionString).Options;
+        await using var db = new AppDb(options);
+        var svc = new RelatorioService(db);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => svc.ContarComTokenAsync(500_000_000, cts.Token));
+
+        sw.Stop();
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"Demorou {sw.Elapsed.TotalSeconds:F2}s");
     }
 }
