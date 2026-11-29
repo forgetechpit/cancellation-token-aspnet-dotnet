@@ -20,3 +20,11 @@ docker compose up -d
 dotnet test
 dotnet run --project CancellationTokenDemo.Api
 ```
+
+## Medições (PostgreSQL 17 local, n = 50 000 000, cliente cancela em t = 1 s)
+| Rota | Baseline (completa) | Após cancelamento do cliente, a query no banco para |
+|---|---|---|
+| `/relatorio/sem-token` | 16,1 s | ~13 s depois (roda até o fim) |
+| `/relatorio/com-token` | 16,1 s | ~1 s depois (para) |
+
+Método: `pg_stat_activity` (query ativa com `WITH RECURSIVE`) observada a cada ~0,7 s; cancelamento do cliente em t = 5 s após o início.

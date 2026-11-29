@@ -25,5 +25,5 @@ public class RelatorioService(AppDb db)
     }, ct);
 
     private static string Sql(long n) =>
-        $"WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < {n}) SELECT count(*) AS Value FROM c";
+        $"WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < {n}) SELECT count(*) AS \"Value\" FROM c";
 }
