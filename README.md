@@ -8,17 +8,19 @@ Repo de exemplo do tema "CancellationToken no ASP.NET Core" (.NET 10, EF Core 10
   - `/relatorio/com-token`: consulta com o `CancellationToken` do request
   - `/produtos`: `ToListAsync(ct)`
   - Log `MEDICAO` com o tempo real da consulta no servidor (base das medições abaixo)
+- `SqliteArmadilha`: console que mostra o SQLite ignorando o cancelamento.
+  - Middleware: `OperationCanceledException` com o request abortado vira log informativo e status 499.
 - `CancellationTokenDemo.Tests`: dois testes de cancelamento (loop em C# e consulta no banco).
 - `docker-compose.yml`: PostgreSQL 17 local (usuário/senha `postgres`, banco `cts`, porta 5432). Só para desenvolvimento.
 
 ## Achado: SQLite não interrompe a consulta
-Teste inicial com CTE recursiva no SQLite: cancelar em 300 ms não parou a consulta; levou ~70 s.
-Trocado por PostgreSQL: o cancelamento da consulta funciona.
+O projeto `SqliteArmadilha` roda a mesma CTE recursiva (50 milhões de linhas) no SQLite: sem token leva ~8 a 10 s; com o token cancelado em 0,3 s a chamada só volta no fim (7,6 s numa execução), porque o SQLite não tem E/S assíncrona. No PostgreSQL o cancelamento funciona (medições abaixo).
 
 ## Rodar
 ```
 docker compose up -d
 dotnet test
+dotnet run --project SqliteArmadilha
 dotnet run --project CancellationTokenDemo.Api
 ```
 

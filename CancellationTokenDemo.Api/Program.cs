@@ -10,6 +10,17 @@ builder.Services.AddScoped<RelatorioService>();
 
 var app = builder.Build();
 
+// Cliente desistiu: o OperationCanceledException é esperado, não é erro. Registra como informação e responde 499.
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (OperationCanceledException) when (ctx.RequestAborted.IsCancellationRequested)
+    {
+        app.Logger.LogInformation("Request cancelado pelo cliente: {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = 499;
+    }
+});
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDb>();

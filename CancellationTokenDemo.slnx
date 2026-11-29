@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="CancellationTokenDemo.Api/CancellationTokenDemo.Api.csproj" />
   <Project Path="CancellationTokenDemo.Tests/CancellationTokenDemo.Tests.csproj" />
+  <Project Path="SqliteArmadilha/SqliteArmadilha.csproj" />
 </Solution>
