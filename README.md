@@ -29,8 +29,8 @@ Medidas no servidor, pelo log `MEDICAO` do próprio endpoint (3 rodadas):
 
 | Rota | Consulta (tempo no servidor) | Depois da desistência do cliente |
 |---|---|---|
-| `/relatorio/sem-token` | 14,05 s; 14,07 s; 16,16 s | roda até o fim: ~13 a 15 s depois |
-| `/relatorio/com-token` | cancelada em 1,06 s; 1,07 s; 1,09 s | para ~0,1 s depois |
+| `/relatorio/sem-token` | 15,07 s; 14,07 s; 14,17 s | roda até o fim: ~13 a 14 s depois |
+| `/relatorio/com-token` | cancelada em 1,07 s; 1,07 s; 1,07 s | para ~0,1 s depois |
 
 Uma execução por rota em cada rodada, máquina local; os números são indicativos.
 
